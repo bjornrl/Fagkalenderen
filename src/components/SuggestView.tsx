@@ -102,11 +102,14 @@ export function SuggestView() {
             />
             <span className="text-[13px] text-mute">Ikke skriv personopplysninger her.</span>
           </label>
+          {/* Honeypot. Named so browser autofill leaves it alone (autofill fills "website", "url" etc.). */}
           <input
             type="text"
-            name="website"
+            name="fk-hp-7"
             tabIndex={-1}
-            autoComplete="off"
+            autoComplete="new-password"
+            data-lpignore="true"
+            data-1p-ignore="true"
             aria-hidden="true"
             value={trap}
             onChange={(e) => setTrap(e.target.value)}

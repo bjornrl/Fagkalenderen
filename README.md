@@ -68,3 +68,18 @@ består de samme sjekkene som importskriptet; nye arrangører legges til som kil
 
 - Krever Edge Function-hemmeligheten `ANTHROPIC_API_KEY` i Supabase.
 - Kjør for hånd: `select public.review_suggestions();` i SQL-editoren.
+
+## Kontroll av arrangementer
+
+Edge-funksjonen `recheck-events` kjører hver dag kl. 06 og sjekker hvert kommende arrangement omtrent én gang i uka
+mot arrangørens side. Er siden uendret siden sist, brukes ikke Claude. Ellers vurderer Claude om noe er endret.
+
+- ✏️ **Endret** (dato, tid, sted eller frist motsier det som er lagret) og ❓ **finnes ikke lenger**: `status = needs_check`.
+- 🔗 **Lenken virker ikke** to ganger på rad: `status = needs_check`.
+- ❌ **Avlyst**: `status = cancelled`. Avlyste arrangementer vises ikke på siden eller i ukesoversikten.
+- ➕ **Mer info på siden** (f.eks. starttid som mangler hos oss): bare en melding, arrangementet er uendret.
+
+Ingenting rettes automatisk. Funnene sendes til det private rommet (`GOOGLE_CHAT_ADMIN_WEBHOOK`).
+Rett feltene i tabellen `events` og sett `status` til `active`. Kjør en kontroll for hånd med `select public.recheck_events();`.
+
+Send deg selv en melding fra SQL-editoren med `select public.notify_admin('tekst');`.

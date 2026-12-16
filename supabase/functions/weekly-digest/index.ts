@@ -144,6 +144,7 @@ Deno.serve(async (req) => {
     .from("events")
     .select("title, organizer, date, end_date, start_time, venue, area, kind, price, members_only, url, registration_deadline, limited_seats, major, sources(name)")
     .or(`date.gte.${today},end_date.gte.${today}`)
+    .neq("status", "cancelled")
   if (error) return json({ error: error.message }, 500)
 
   const text = buildMessage(data as unknown as Ev[], today)
