@@ -83,3 +83,17 @@ Ingenting rettes automatisk. Funnene sendes til det private rommet (`GOOGLE_CHAT
 Rett feltene i tabellen `events` og sett `status` til `active`. Kjør en kontroll for hånd med `select public.recheck_events();`.
 
 Send deg selv en melding fra SQL-editoren med `select public.notify_admin('tekst');`.
+
+## Varsler ved feil
+
+Når noe feiler, kommer det en melding i det private rommet (`GOOGLE_CHAT_ADMIN_WEBHOOK`). Ellers er det stille.
+
+- **Funksjonene selv** (`weekly-digest`, `review-suggestions`, `recheck-events`) varsler med feilmeldingen når de feiler,
+  f.eks. manglende hemmelighet, databasefeil eller at Google Chat ikke tar imot ukesoversikten.
+- **Helsesjekken** `check_health()` kjører hver time (kl. xx:15). Den varsler om planlagte jobber som feilet,
+  og om kall til funksjonene som ikke fikk svar, fikk tidsavbrudd eller svarte med feil. Hvert kall logges i `job_requests`.
+- Hver feil varsles bare én gang (`alerts_sent`). Feil som funksjonen allerede har varslet om, hoppes over.
+
+Begrensninger: Er selve det private rommets webhook ødelagt, kommer ingen varsler. pg_net sparer svar i om lag 6 timer,
+så feil fra perioder der helsesjekken selv ikke har kjørt på over 5 timer, blir ikke fanget opp.
+Kjør sjekken for hånd med `select public.check_health();`.

@@ -4,7 +4,7 @@
 // Requires the header `x-digest-secret`, checked against a secret in Vault.
 // `?dry=1` returns the message as text without posting it.
 //
-// Secrets: GOOGLE_CHAT_WEBHOOK (the space's incoming webhook URL).
+// Secrets: GOOGLE_CHAT_WEBHOOK (the shared space), GOOGLE_CHAT_ADMIN_WEBHOOK (failure alerts).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient } from "npm:@supabase/supabase-js@2"
 
@@ -129,6 +129,38 @@ function describeWebhook(raw: string) {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
 
+const FUNCTION_NAME = "weekly-digest"
+
+/** Hides anything that looks like a key, token or webhook address. */
+const redact = (t: string) =>
+  t.replace(/sk-ant-[\w-]+/g, "[skjult]")
+    .replace(/https?:\/\/chat\.googleapis\.com\S*/g, "[webhook]")
+    .replace(/([?&](key|token)=)[^&\s]+/gi, "$1[skjult]")
+
+/** Short alert to the admin's private Google Chat space. Returns true if it was delivered. */
+async function alertAdmin(problem: string): Promise<boolean> {
+  const webhook = Deno.env.get("GOOGLE_CHAT_ADMIN_WEBHOOK")?.trim()
+  if (!webhook) return false
+  try {
+    const res = await fetch(webhook, {
+      method: "POST",
+      headers: { "Content-Type": "application/json; charset=UTF-8" },
+      body: JSON.stringify({ text: `⚠️ *Fagkalenderen – ${FUNCTION_NAME} feilet*\n${redact(problem).slice(0, 500)}` }),
+      signal: AbortSignal.timeout(10_000),
+    })
+    await res.body?.cancel()
+    return res.ok
+  } catch {
+    return false
+  }
+}
+
+/** Error response that also alerts the admin; `alerted` tells the hourly health check it was handled. */
+async function fail(message: string, status = 500) {
+  const alerted = await alertAdmin(message)
+  return json({ alerted, error: message }, status)
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Bruk POST" }, 405)
 
@@ -136,7 +168,7 @@ Deno.serve(async (req) => {
 
   const given = req.headers.get("x-digest-secret") ?? ""
   const { data: ok, error: authErr } = await db.rpc("check_digest_secret", { candidate: given })
-  if (authErr) return json({ error: "Kunne ikke sjekke tilgang" }, 500)
+  if (authErr) return await fail("Kunne ikke sjekke tilgang")
   if (!ok) return json({ error: "Ikke tilgang" }, 401)
 
   const today = osloToday()
@@ -145,24 +177,31 @@ Deno.serve(async (req) => {
     .select("title, organizer, date, end_date, start_time, venue, area, kind, price, members_only, url, registration_deadline, limited_seats, major, sources(name)")
     .or(`date.gte.${today},end_date.gte.${today}`)
     .neq("status", "cancelled")
-  if (error) return json({ error: error.message }, 500)
+  if (error) return await fail(`Kunne ikke hente arrangementer: ${error.message}`)
 
   const text = buildMessage(data as unknown as Ev[], today)
   if (new URL(req.url).searchParams.get("dry") === "1") return json({ text })
 
   const webhook = Deno.env.get("GOOGLE_CHAT_WEBHOOK")
-  if (!webhook) return json({ error: "GOOGLE_CHAT_WEBHOOK er ikke satt" }, 500)
+  if (!webhook) return await fail("GOOGLE_CHAT_WEBHOOK er ikke satt")
 
-  const res = await fetch(webhook.trim(), {
-    method: "POST",
-    headers: { "Content-Type": "application/json; charset=UTF-8" },
-    body: JSON.stringify({ text }),
-    redirect: "manual",
-  })
+  let res: Response
+  try {
+    res = await fetch(webhook.trim(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json; charset=UTF-8" },
+      body: JSON.stringify({ text }),
+      redirect: "manual",
+    })
+  } catch {
+    return await fail("Kunne ikke nå Google Chat (fellesrommet).", 502)
+  }
   if (!res.ok) {
     // Redirect bodies and Location can echo the URL, so only report their host.
     const location = res.headers.get("location")
+    const alerted = await alertAdmin(`Ukesoversikten ble ikke sendt: Google Chat (fellesrommet) svarte ${res.status}.`)
     return json({
+      alerted,
       error: `Google Chat svarte ${res.status}`,
       webhook: describeWebhook(webhook),
       redirectsTo: location ? new URL(location, webhook.trim()).host : undefined,

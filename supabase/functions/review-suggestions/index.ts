@@ -404,6 +404,38 @@ async function postSummary(outcomes: Outcome[]) {
   }).catch(() => {})
 }
 
+const FUNCTION_NAME = "review-suggestions"
+
+/** Hides anything that looks like a key, token or webhook address. */
+const redact = (t: string) =>
+  t.replace(/sk-ant-[\w-]+/g, "[skjult]")
+    .replace(/https?:\/\/chat\.googleapis\.com\S*/g, "[webhook]")
+    .replace(/([?&](key|token)=)[^&\s]+/gi, "$1[skjult]")
+
+/** Short alert to the admin's private Google Chat space. Returns true if it was delivered. */
+async function alertAdmin(problem: string): Promise<boolean> {
+  const webhook = Deno.env.get("GOOGLE_CHAT_ADMIN_WEBHOOK")?.trim()
+  if (!webhook) return false
+  try {
+    const res = await fetch(webhook, {
+      method: "POST",
+      headers: { "Content-Type": "application/json; charset=UTF-8" },
+      body: JSON.stringify({ text: `⚠️ *Fagkalenderen – ${FUNCTION_NAME} feilet*\n${redact(problem).slice(0, 500)}` }),
+      signal: AbortSignal.timeout(10_000),
+    })
+    await res.body?.cancel()
+    return res.ok
+  } catch {
+    return false
+  }
+}
+
+/** Error response that also alerts the admin; `alerted` tells the hourly health check it was handled. */
+async function fail(message: string, status = 500) {
+  const alerted = await alertAdmin(message)
+  return json({ alerted, error: message }, status)
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Bruk POST" }, 405)
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!)
@@ -411,17 +443,17 @@ Deno.serve(async (req) => {
   const { data: ok, error: authErr } = await db.rpc("check_digest_secret", {
     candidate: req.headers.get("x-digest-secret") ?? "",
   })
-  if (authErr) return json({ error: "Kunne ikke sjekke tilgang" }, 500)
+  if (authErr) return await fail("Kunne ikke sjekke tilgang")
   if (!ok) return json({ error: "Ikke tilgang" }, 401)
 
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY")
-  if (!apiKey) return json({ error: "ANTHROPIC_API_KEY er ikke satt" }, 500)
+  if (!apiKey) return await fail("ANTHROPIC_API_KEY er ikke satt")
 
   try {
     const outcomes = await review(db, new Anthropic({ apiKey }))
     await postSummary(outcomes)
     return json({ processed: outcomes.length, outcomes })
   } catch (err) {
-    return json({ error: err instanceof Error ? err.message : "Ukjent feil" }, 500)
+    return await fail(err instanceof Error ? err.message.slice(0, 300) : "Ukjent feil")
   }
 })
