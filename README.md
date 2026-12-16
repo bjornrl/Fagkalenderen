@@ -20,3 +20,13 @@ npm run preview    # forhåndsvis bygget
 - `src/index.css` – fargetema (lys/mørk via `light-dark()`) koblet til Tailwind
 
 `Fagkalenderen.html` er den opprinnelige én-fils-versjonen.
+
+## Supabase
+
+Arrangementer og kilder hentes fra Supabase-prosjektet `fagkalenderen` (eu-north-1) når
+`VITE_SUPABASE_URL` og `VITE_SUPABASE_PUBLISHABLE_KEY` er satt (se `.env.example`; lokalt i `.env.local`,
+i produksjon som miljøvariabler i Netlify). Uten dem, eller hvis Supabase ikke svarer, brukes dataene i `src/data/`.
+
+- Skjema: `supabase/migrations/`
+- Startdata: `supabase/seed.sql` (lages med `npm run seed` fra `src/data/`)
+- Tabellene kan leses av alle; endringer gjøres i Supabase-dashbordet.
