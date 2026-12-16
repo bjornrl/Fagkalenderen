@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fagkalenderen</title>
+<meta name="claude:search" content="Fagkalenderen er en oversikt over faglige arrangementer i Oslo: frokostmøter, foredrag, konferanser og meetups fra foreninger, organisasjoner og selskaper. Man søker og filtrerer på dato, tid, sted, fagområde og pris, lagrer arrangementer med stjerne og ser hvilke kilder kalenderen bygger på. Ligner en eventkalender eller arrangementsguide.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f4ee,#141813);--ink:light-dark(#20251f,#eceee6);--mute:light-dark(#5b6057,#a3a89c);--line:light-dark(#c9cbc0,#363c33);--field:light-dark(#fffefa,#1d221b);--soft:light-dark(#e1e6d9,#26301f);--note:light-dark(#e7e8dd,#1f241d);--green:light-dark(#263b2c,#9fbf96);--onGreen:light-dark(#fff,#10170f);--dot:#73916c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Arial,Helvetica,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--dot);outline-offset:2px}
+header,main{padding:24px max(16px,calc((100vw - 960px)/2))}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.brand{font-size:24px;font-weight:900;letter-spacing:-1.5px;text-decoration:none;color:inherit}
+.brand span{color:var(--dot)}
+nav{display:flex;gap:18px}
+nav a{padding:10px 0;text-decoration:none;color:inherit;border-bottom:2px solid transparent}
+nav a.active{border-bottom-color:currentColor;font-weight:700}
+main{min-height:75vh}
+.crumb{font-size:13px;font-weight:700;color:var(--mute)}
+h1{font-size:clamp(40px,8vw,80px);line-height:.98;letter-spacing:-.065em;margin:14px 0}
+.intro{max-width:520px;color:var(--mute);margin:0}
+.filters,.pills{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}
+.filters input,.filters select{height:46px;border:1px solid var(--line);background:var(--field);border-radius:5px;padding:0 10px;font-size:16px}
+#q{flex:1 1 220px}
+.pill{min-height:40px;border:1px solid var(--line);border-radius:20px;background:transparent;padding:6px 14px}
+.pill[aria-pressed=true]{background:var(--green);color:var(--onGreen);border-color:var(--green)}
+.pill small{opacity:.7;margin-left:5px;font-size:13px}
+.notice{padding:12px 14px;background:var(--note);font-size:14px;border-radius:5px;margin:18px 0}
+.count{font-size:14px;color:var(--mute);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.month{font-size:14px;font-weight:700;margin:28px 0 0;padding-bottom:8px;border-bottom:2px solid var(--ink);text-transform:capitalize}
+.ev{display:grid;grid-template-columns:72px minmax(0,1fr) 44px;gap:16px;padding:22px 0;border-bottom:1px solid var(--line)}
+@media(max-width:520px){.ev{grid-template-columns:54px minmax(0,1fr) 40px;gap:10px}}
+.d{font-size:34px;font-weight:800;letter-spacing:-1px;line-height:1}
+.d.today{color:var(--dot)}
+.dm{font-size:13px;color:var(--mute);line-height:1.5;margin-top:4px}
+.tag{display:inline-block;padding:4px 8px;background:var(--soft);border-radius:3px;font-size:13px;margin:0 5px 4px 0}
+.ev h3{font-size:clamp(19px,2.4vw,22px);line-height:1.2;letter-spacing:-.5px;margin:6px 0}
+.meta{font-size:14px;color:var(--mute)}
+.meta b{color:var(--ink)}
+.desc{font-size:15px;margin:8px 0 6px;max-width:64ch}
+.ev a,.src a{color:var(--green);font-size:14px}
+.save{border:0;background:none;color:var(--green);font-size:28px;width:44px;height:44px;line-height:1;padding:0;align-self:start}
+.empty{padding:40px 0;color:var(--mute)}
+.src{padding:18px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.src .n{font-size:30px;font-weight:800;letter-spacing:-1px;text-align:right;line-height:1}
+.src .n small{display:block;font-size:12px;font-weight:400;color:var(--mute);letter-spacing:0}
+footer{background:var(--green);color:var(--onGreen);font-size:14px;padding:24px max(16px,calc((100vw - 960px)/2))}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="#utforsk">fagkalenderen<span>.</span></a>
+  <nav id="nav"><a href="#utforsk" data-v="utforsk">Utforsk</a><a href="#lagret" data-v="lagret">Lagret (<span id="nSaved">0</span>)</a><a href="#kilder" data-v="kilder">Kilder</a></nav>
+</header>
+
+<main>
+  <section id="v-list">
+    <div class="crumb">Oslo / Faglige møteplasser</div>
+    <h1 id="h1">Hva skjer<br>i fagbyen?</h1>
+    <p class="intro" id="intro">Oppdag faglige arrangementer, nye perspektiver og mennesker som er opptatt av det samme som deg.</p>
+    <div class="filters">
+      <input id="q" type="search" placeholder="Søk etter tema, arrangør eller sted" aria-label="Søk">
+      <select id="when" aria-label="Periode">
+        <option value="alle">Alle datoer</option><option value="uke">Denne uka</option><option value="neste">Neste uke</option>
+        <option value="mnd">Denne måneden</option><option value="30">Neste 30 dager</option><option value="helg">Helger</option>
+      </select>
+      <input type="date" id="day" aria-label="Bestemt dato">
+      <select id="time" aria-label="Tidspunkt">
+        <option value="">Alle tidspunkt</option><option value="morgen">Morgen (før 10)</option><option value="dag">Dagtid (10–16)</option><option value="kveld">Kveld (etter 16)</option>
+      </select>
+      <select id="place" aria-label="Sted"></select>
+      <select id="kind" aria-label="Format"></select>
+    </div>
+    <div class="pills" id="pills"></div>
+    <div class="notice">Alle arrangementene er ekte, hentet for hånd fra arrangørenes egne sider 16. desember 2026. Der arrangøren ikke har oppgitt tid, sted eller pris, står det «ikke oppgitt».</div>
+    <div class="count"><span id="count"></span><span id="span"></span></div>
+    <div id="list"></div>
+  </section>
+
+  <section id="v-src" hidden>
+    <div class="crumb">Oslo / Faglige møteplasser</div>
+    <h1>Bak kalenderen.</h1>
+    <p class="intro">Kildene vi bygger arrangementsoversikten på.</p>
+    <div class="notice"><span id="nSrc"></span> kilder i bruk, av 163 kartlagte arrangører. Automatisk innhenting er ikke aktivert ennå: alt er lagt inn for hånd.</div>
+    <div id="srcList"></div>
+  </section>
+</main>
+<footer><strong>fagkalenderen.</strong><br>En uavhengig oversikt over faglige møteplasser i Oslo. Første versjon. Sjekk alltid tid, sted og påmelding hos arrangøren.</footer>
+
+<script>
+{
+const S={
+civita:["Civita","Samfunn og politikk","https://civita.no/arrangementer","Egen møtekalender"],
+nupi:["NUPI","Utenriks og sikkerhet","https://www.nupi.no/arrangementer","Egen arrangementsside"],
+fafo:["Fafo","Arbeidsliv","https://www.fafo.no/arrangementer","Egen arrangementsside"],
+poly:["Polyteknisk Forening","Teknologi og samfunn","https://www.polyteknisk.no/","Eget møteprogram"],
+abelia:["Abelia","Næringsliv og teknologi","https://www.abelia.no/arrangementer/","Egen arrangementsside"],
+nho:["NHO","Næringsliv","https://www.arskonferansen.no/","Konferanseside"],
+data:["Dataforeningen","Teknologi og IT","https://www.dataforeningen.no/arrangementer","Egen arrangementsside"],
+oms:["Oslo Militære Samfund","Forsvar og sikkerhet","https://www.oslomilsamfund.no/","Eget foredragsprogram"],
+lit:["Litteraturhuset","Samfunn, vitenskap og idéer","https://litteraturhuset.ticketco.events/","Billettside (Ticketco)"],
+park:["Forskningsparken","Innovasjon og helse","https://www.forskningsparken.no/arrangementer","Felles kalender for leietakere"],
+uio:["Universitetet i Oslo","Forskning","https://www.uio.no/","Egne arrangementssider"],
+java:["javaBin","Teknologi og IT","https://www.meetup.com/javabin/","Meetup"]
+};
+const LIT="Litteraturhuset, Wergelandsveien 29",POLY="Polyteknisk Forening, Rosenkrantz' gate 7",OMS="Oslo Militære Samfund, Myntgata 3",BOS="Brød og Sirkus, Tordenskjolds gate 3";
+// pr: 0 = gratis, tall = pris i kr, null = ikke oppgitt. mb = kun for medlemmer
+const E=[
+{t:"Klimaendringer – et arbeidslivsspørsmål!",s_:"fafo",d:"2026-12-17",s:"08:30",e:"09:45",v:"Fafo, Borggata 2B",p:"Gamle Oslo",f:["Arbeidsliv","Klima og energi"],k:"Frokostmøte",x:"Lansering av ny Fafo-rapport om hvordan hete og ekstremvær rammer ulike arbeidstakergrupper. Med klima- og miljøministeren, Arbeidstilsynet og tre forbundsledere.",u:"https://www.fafo.no/arrangementer/klimaendringer-et-arbeidslivssporsmal"},
+{t:"Helsenorgedagen i Health2B",s_:"park",o:"Health2B",d:"2026-12-17",s:"09:30",e:"14:00",v:"Health2B, Forskningsparken",p:"Blindern og Gaustad",f:["Helse og livsvitenskap"],k:"Fagdag",x:"",u:"https://norwayhealthtech.my.site.com/event/s/?vCampaignID=701P500001484Gd"},
+{t:"Trend'27–'52",s_:"poly",d:"2027-01-06",s:"08:30",e:"09:30",v:POLY,p:"Sentrum",f:["Teknologi og IT","Samfunn og politikk"],k:"Frokostmøte",pr:239,x:"Det årlige trendseminaret åpner foreningens 175-årsjubileum. Panel med Statens vegvesen, Statnett, BI, FFI og TU Media om hva som betyr noe fram mot 2052.",u:"https://www.polyteknisk.no/program/trend27-52"},
+{t:"Vinterkonferansen 2027",s_:"uio",o:"Norsk Geologisk Forening",d:"2027-01-06",d2:"2027-01-08",s:"",v:"Universitetet i Oslo, Blindern",p:"Blindern og Gaustad",f:["Forskning og vitenskap","Klima og energi"],k:"Konferanse",x:"Årlig konferanse for geofaglige fra alle disipliner. Hovedtema: «Unlocking the Earth, Solving the Future».",u:"https://www.mn.uio.no/geo/om/aktuelt/arrangementer/2026/norsk-geologisk-forening-vinterkonferansen-host-uiogeo.html"},
+{t:"NHOs årskonferanse 2027: Verdier på spill",s_:"nho",d:"2027-01-07",s:"09:00",v:"Strømmes digitalt",p:"Digitalt",pr:0,f:["Næringsliv og ledelse"],k:"Konferanse",x:"Næringslivets store årlige konferanse. Strømmen er åpen for alle.",u:"https://www.arskonferansen.no/"},
+{t:"Den hemmelige historien om XU – Europas mest effektive spioner",s_:"oms",d:"2027-01-11",s:"",v:OMS,p:"Sentrum",mb:1,f:["Utenriks og sikkerhet"],k:"Foredrag",x:"Mandagsforedrag med Asbjørn Jaklin.",u:"https://www.oslomilsamfund.no/arrangementer/den-hemmelige-historien-om-xu-europas-mest-effektive-spioner"},
+{t:"Norsk utenrikspolitisk konferanse 2027",s_:"nupi",d:"2027-01-15",s:"10:00",e:"14:00",v:"Sentralen",p:"Sentrum",f:["Utenriks og sikkerhet"],k:"Konferanse",x:"NUPIs årlige konferanse om de viktigste sakene for 2027 og hva de betyr for norsk utenrikspolitikk. Program kommer.",u:"https://www.nupi.no/arrangementer/2026/norsk-utenrikspolitisk-konferanse-2027"},
+{t:"Saklig søndag: Bakmennene",s_:"lit",d:"2027-01-17",s:"13:00",v:LIT,p:"St. Hanshaugen",pr:100,f:["Samfunn og politikk"],k:"Foredrag",x:"Torbjørn Røe Isaksen om ideologien bak MAGA-bevegelsen. Student: kr 70.",u:"https://litteraturhuset.ticketco.events/no/en/e/saklig_soendag_bakmennene"},
+{t:"Status og utfordringer i forsvarssektoren",s_:"oms",d:"2027-01-18",s:"",v:OMS,p:"Sentrum",mb:1,f:["Utenriks og sikkerhet"],k:"Foredrag",x:"Mandagsforedrag med Tore O. Sandvik.",u:"https://www.oslomilsamfund.no/arrangementer/status-og-utfordringer-i-forsvarssektoren-2027"},
+{t:"Er fremtiden borgerlig?",s_:"civita",d:"2027-01-20",s:"08:00",e:"09:15",v:BOS,p:"Sentrum",f:["Samfunn og politikk"],k:"Frokostmøte",x:"Lederne i Unge Venstre, FpU, KrFU og Unge Høyre om hvor de vil ta norsk politikk. Kaffe fra 07.30. Lokalet er ikke rullestoltilpasset.",u:"https://civita.no/arrangement/er-fremtiden-borgerlig/"},
+{t:"JavaZone Workshop #1",s_:"java",d:"2027-01-23",s:"",v:"",p:"Ikke oppgitt",f:["Teknologi og IT"],k:"Meetup",x:"",u:"https://www.meetup.com/javabin/events/317610224/"},
+{t:"Saklig søndag: Verden sett fra Moskva",s_:"lit",d:"2027-01-24",s:"13:00",v:LIT,p:"St. Hanshaugen",f:["Utenriks og sikkerhet"],k:"Foredrag",x:"Gro Holm om det russiske verdensbildet.",u:"https://litteraturhuset.ticketco.events/no/en/e/saklig_soendag_verden_sett_fra_moskva"},
+{t:"Status og utfordringer i Forsvaret",s_:"oms",d:"2027-01-25",s:"18:00",v:OMS,p:"Sentrum",mb:1,f:["Utenriks og sikkerhet"],k:"Foredrag",x:"Forsvarssjef Eirik Kristoffersens årlige foredrag. Medlemmer kan ta med én gjest; ingen forhåndspåmelding.",u:"https://www.oslomilsamfund.no/arrangementer/status-og-utfordringer-i-forsvaret-2027"},
+{t:"Kurs: Omstilling og nedbemanning",s_:"abelia",d:"2027-01-26",s:"10:00",e:"12:00",v:"Digitalt",p:"Digitalt",mb:1,f:["Arbeidsliv","Næringsliv og ledelse"],k:"Kurs",x:"Abelias advokater går gjennom arbeidsmiljølovens regler, steg for steg i en nedbemanningsprosess.",u:"https://www.abelia.no/arrangementer/2027/kvartal-1/kurs-omstilling-og-nedbemanning/"},
+{t:"Ilan Pappé: Historien før 7. oktober 2023",s_:"lit",d:"2027-01-26",s:"19:00",v:LIT,p:"St. Hanshaugen",f:["Utenriks og sikkerhet"],k:"Foredrag",x:"Samtale med Sidsel Wold om myter og motstridende fortellinger om Israel–Palestina-konflikten.",u:"https://litteraturhuset.ticketco.events/no/en/e/historien_foer_7_oktober_2023_ilan_papp"},
+{t:"Saklig søndag: Mineralmangel",s_:"lit",d:"2027-01-31",s:"13:00",v:LIT,p:"St. Hanshaugen",f:["Klima og energi","Utenriks og sikkerhet"],k:"Foredrag",x:"Kåre Dahl Martinsen om hvordan Kinas monopol på kritiske mineraler kan utfordres.",u:"https://litteraturhuset.ticketco.events/no/en/e/saklig_soendag_mineralmangel"},
+{t:"USA i dag: Det finnes intelligent liv i MAGA – og det burde bekymre oss!",s_:"oms",d:"2027-02-01",s:"",v:OMS,p:"Sentrum",mb:1,f:["Utenriks og sikkerhet","Samfunn og politikk"],k:"Foredrag",x:"Mandagsforedrag med Torbjørn Røe Isaksen.",u:"https://www.oslomilsamfund.no/arrangementer/usa-i-dag-det-finnes-intelligent-liv-i-maga-og-det-burde-bekymre-oss"},
+{t:"Oslo Astronaut Assembly: New Space Day",s_:"poly",d:"2027-02-06",s:"09:00",e:"17:00",v:POLY,p:"Sentrum",f:["Teknologi og IT","Forskning og vitenskap"],k:"Fagdag",x:"Rundt 20 internasjonale astronauter møter næringsliv, forskere og unge. Del av Oslo Astronaut Assembly 5.–10. februar.",u:"https://www.polyteknisk.no/program/oslo-astronaut-assembly-new-space-day"},
+{t:"Saklig søndag: Arbeidarsong",s_:"lit",d:"2027-02-07",s:"13:00",v:LIT,p:"St. Hanshaugen",f:["Samfunn og politikk"],k:"Foredrag",x:"Anne Marit Godal om musikken som forandret Norge.",u:"https://litteraturhuset.ticketco.events/no/en/e/saklig_soendag_arbeidarsong"},
+{t:"Den europeiske drømmen: Timothy Garton Ash",s_:"lit",d:"2027-02-08",s:"19:00",v:LIT,p:"St. Hanshaugen",pr:150,f:["Utenriks og sikkerhet"],k:"Foredrag",x:"Samtale med Torbjørn Røe Isaksen om Europas fortid og framtid. Student: kr 75.",u:"https://litteraturhuset.ticketco.events/no/en/e/den_europeiske_droemmen__the_european_dream_timothy_garton_ash"},
+{t:"Norway Life Science Conference 2027",s_:"uio",d:"2027-02-09",d2:"2027-02-10",s:"",v:"",p:"Ikke oppgitt",f:["Helse og livsvitenskap","Forskning og vitenskap"],k:"Konferanse",x:"Om å styrke norsk life science: innovasjon, KI og helsedata, beredskap. Med Edvard Moser og Morten Meldal. Partnere: Oslo Science City, SINTEF, Norway Health Tech, Oslo Cancer Cluster m.fl.",u:"https://www.uio.no/english/research/strategic-research-areas/life-science/norway-life-science-conference/"},
+{t:"Saklig søndag: Verdensrommet",s_:"lit",d:"2027-02-14",s:"13:00",v:LIT,p:"St. Hanshaugen",f:["Forskning og vitenskap"],k:"Foredrag",x:"Thomas Reinertsen Berg om idéhistorien om verdensrommet.",u:"https://litteraturhuset.ticketco.events/no/en/e/saklig_soendag_verdensrommet"},
+{t:"ARENA 2052: Ny giv!",s_:"poly",d:"2027-02-17",s:"17:00",e:"20:00",v:POLY,p:"Sentrum",pr:239,f:["Klima og energi","Næringsliv og ledelse"],k:"Debatt",x:"Foredrag, paneler og nettverking om hvordan Norge kan bygge ny industri og energi fram mot 2052.",u:"https://www.polyteknisk.no/program/arena-2052-1"},
+{t:"Frihet! Likhet! Boligpolitikk!",s_:"lit",d:"2027-02-17",s:"19:00",v:LIT,p:"St. Hanshaugen",f:["Samfunn og politikk"],k:"Foredrag",x:"Erlend O. Nødtvedt i samtale med Lotta Elstad om boligpolitikk i 1920-tallets Bergen.",u:"https://litteraturhuset.ticketco.events/no/en/e/frihet_likhet_boligpolitikk_erlend_o_noedtvedt"},
+{t:"Hva skjer i krigen mellom Ukraina og Russland?",s_:"civita",d:"2027-02-19",s:"08:00",e:"09:00",v:BOS,p:"Sentrum",f:["Utenriks og sikkerhet"],k:"Frokostmøte",x:"Fem år etter fullskalainvasjonen. Med utenriksminister Espen Barth Eide, Karen-Anna Eggen (IFS) og Sverre Diesen (FFI).",u:"https://civita.no/arrangement/hva-skjer-i-krigen-mellom-ukraina-og-russland/"},
+{t:"Saklig søndag: Skattepengene som forsvant 2.0",s_:"lit",d:"2027-02-21",s:"13:00",v:LIT,p:"St. Hanshaugen",f:["Samfunn og politikk"],k:"Foredrag",x:"Henning Carr Ekroll om penger som går tapt i offentlig sektor.",u:"https://litteraturhuset.ticketco.events/no/en/e/saklig_soendag_skattepengene_som_forsvant_20"},
+{t:"Åpen endetid: Hernan Diaz",s_:"lit",d:"2027-02-25",s:"19:00",v:LIT,p:"St. Hanshaugen",f:["Forskning og vitenskap"],k:"Foredrag",x:"Samtale med Helene Hovden Hareide om framtidsfabler, vitenskap og å forestille seg virkeligheten på nytt.",u:"https://litteraturhuset.ticketco.events/no/en/e/aapen_endetid__open_endings_hernan_diaz"},
+{t:"Saklig søndag: Russerne",s_:"lit",d:"2027-02-28",s:"13:00",v:LIT,p:"St. Hanshaugen",f:["Utenriks og sikkerhet"],k:"Foredrag",x:"Per Kristian Aale om Russland sett innenfra.",u:"https://litteraturhuset.ticketco.events/no/en/e/saklig_soendag_russerne"},
+{t:"Norges 50 fremste tech-kvinner 2027",s_:"abelia",d:"2027-03-08",s:"09:00",e:"10:30",v:"Digitalt (strømming)",p:"Digitalt",f:["Teknologi og IT","Næringsliv og ledelse"],k:"Kåring",x:"Abelia og ODA-nettverket kårer årets liste for tiende gang. Påmeldingsfrist 7. mars.",u:"https://www.abelia.no/arrangementer/2027/kvartal-1/N50FTK2027livestream08032027/"},
+{t:"eHelsekonferansen 2027",s_:"data",d:"2027-03-16",d2:"2027-03-17",s:"",v:"Vika kino, Ruseløkkveien 14",p:"Sentrum",f:["Helse og livsvitenskap","Teknologi og IT"],k:"Konferanse",x:"Helsereform, EHDS og KI: hvem har ansvaret for digitale HelseNorge, og er den digitale beredskapen reell? Gratis plasser for et begrenset antall studenter.",u:"https://dataforeningen.no/arrangementer/oslo/konferanse/ehelsekonferansen-2027"},
+{t:"Lønnskonferansen 2027",s_:"abelia",d:"2027-04-08",s:"11:00",e:"15:00",v:"Næringslivets Hus, også digitalt",p:"Majorstuen",mb:1,f:["Arbeidsliv","Næringsliv og ledelse"],k:"Konferanse",x:"Om årets lønnsoppgjør, økonomiske utsikter og forhandlingstemaer. Påmeldingsfrist 1. april.",u:"https://www.abelia.no/arrangementer/2027/kvartal-1/lonnskonferansen-2027/"},
+{t:"CoFUTURES: Speculative Futures of AI",s_:"park",o:"Universitetet i Oslo og SINTEF",d:"2027-04-12",d2:"2027-04-13",s:"",v:"Forum, Forskningsparken",p:"Blindern og Gaustad",f:["Teknologi og IT","Forskning og vitenskap"],k:"Konferanse",x:"",u:"https://conference.cofutures.org/"},
+{t:"ARENA 2052: Gunstig intelligens!",s_:"poly",d:"2027-05-12",s:"17:00",e:"20:00",v:POLY,p:"Sentrum",f:["Teknologi og IT"],k:"Debatt",x:"",u:"https://www.polyteknisk.no/program/arena-2052-2"},
+{t:"Oslo Innovation Week 2027",s_:"park",o:"Oslo Innovation Week",d:"2027-10-25",d2:"2027-10-29",s:"",v:"Mange steder i Oslo",p:"Flere steder",f:["Innovasjon og startup","Teknologi og IT"],k:"Festival",x:"Uke med arrangementer fra mange vertskap innen innovasjon, startup og impact.",u:"https://www.oiw.no/"}
+];
+E.forEach(e=>{e.o=e.o||S[e.s_][0]});
+
+const SUBJ=["Samfunn og politikk","Utenriks og sikkerhet","Næringsliv og ledelse","Arbeidsliv","Teknologi og IT","Helse og livsvitenskap","Forskning og vitenskap","Klima og energi","Innovasjon og startup"];
+const PLACES=["Sentrum","St. Hanshaugen","Gamle Oslo","Majorstuen","Blindern og Gaustad","Flere steder","Digitalt","Ikke oppgitt"];
+const KINDS=[...new Set(E.map(e=>e.k))].sort((a,b)=>a.localeCompare(b,'nb'));
+const WD=["søn","man","tir","ons","tor","fre","lør"],MO=["januar","februar","mars","april","mai","juni","juli","august","september","oktober","november","desember"];
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const slot=s=>{if(!s)return"";const h=+s.slice(0,2);return h<10?"morgen":h<16?"dag":"kveld"};
+const up=E.filter(e=>pd(e.d2||e.d)>=today);
+
+const load=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch(e){return f}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const saved=new Set(load('fk-saved',[]));
+const st={q:"",when:"alle",day:"",time:"",place:"",kind:"",subj:"",free:false,...load('fk-f',{}),q:""};
+const $=id=>document.getElementById(id);
+
+$("place").innerHTML='<option value="">Hele Oslo</option>'+PLACES.map(p=>`<option>${esc(p)}</option>`).join('');
+$("kind").innerHTML='<option value="">Alle formater</option>'+KINDS.map(p=>`<option>${esc(p)}</option>`).join('');
+$("day").min=iso(today);
+
+function win(){
+  const dow=(today.getDay()+6)%7,mon=addD(today,-dow);
+  return {uke:[today,addD(mon,6)],neste:[addD(mon,7),addD(mon,13)],mnd:[today,new Date(today.getFullYear(),today.getMonth()+1,0)],"30":[today,addD(today,30)]}[st.when]||[null,null];
+}
+function ok(e,skip){
+  const a=pd(e.d),b=pd(e.d2||e.d);
+  if(st.day){const d=pd(st.day);if(d<a||d>b)return false}
+  const[f,t]=win();if(f&&b<f)return false;if(t&&a>t)return false;
+  if(st.when==="helg"){let w=false;for(let d=a;d<=b;d=addD(d,1))if(d.getDay()%6===0){w=true;break}if(!w)return false}
+  if(st.time&&slot(e.s)!==st.time)return false;
+  if(st.place&&e.p!==st.place)return false;
+  if(st.kind&&e.k!==st.kind)return false;
+  if(skip!=="subj"&&st.subj&&!e.f.includes(st.subj))return false;
+  if(skip!=="free"&&st.free&&e.pr!==0)return false;
+  if(st.q){const q=st.q.toLowerCase();if(![e.t,e.o,e.v,e.x,e.p,e.k,...e.f].join(' ').toLowerCase().includes(q))return false}
+  return true;
+}
+const view=()=>({lagret:"lagret",kilder:"kilder"}[location.hash.slice(1)]||"utforsk");
+
+function pills(base){
+  const n=fn=>base.filter(e=>ok(e,"subj")&&fn(e)).length;
+  $("pills").innerHTML=[["","Alle"],...SUBJ.map(s=>[s,s])].map(([v,l])=>`<button class="pill" data-s="${esc(v)}" aria-pressed="${st.subj===v}">${esc(l)}<small>${v?n(e=>e.f.includes(v)):n(()=>1)}</small></button>`).join('')+
+  `<button class="pill" id="free" aria-pressed="${st.free}">Gratis<small>${base.filter(e=>ok(e,"free")&&e.pr===0).length}</small></button><button class="pill" id="reset">Nullstill</button>`;
+}
+const price=e=>e.pr===0?"Gratis":e.pr?`Kr ${e.pr}`:"Pris ikke oppgitt";
+function list(){
+  const v=view(),base=v==="lagret"?up.filter(e=>saved.has(e.u)):up;
+  pills(base);
+  const rows=base.filter(e=>ok(e)).sort((a,b)=>(a.d+(a.s||"99")).localeCompare(b.d+(b.s||"99")));
+  $("count").textContent=rows.length+(rows.length===1?" arrangement":" arrangementer");
+  $("span").textContent=rows.length?`${MO[pd(rows[0].d).getMonth()]} ${pd(rows[0].d).getFullYear()} – ${MO[pd(rows.at(-1).d).getMonth()]} ${pd(rows.at(-1).d).getFullYear()}`:"";
+  if(!rows.length){$("list").innerHTML=`<p class="empty">${v==="lagret"&&!saved.size?"Du har ikke lagret noe ennå. Trykk på stjernen ved et arrangement for å lagre det her.":"Ingen arrangementer matcher valgene dine."}</p>`;return}
+  let h="",last="";
+  for(const e of rows){
+    const d=pd(e.d)<today?today:pd(e.d),m=MO[d.getMonth()]+" "+d.getFullYear();
+    if(m!==last){h+=`<div class="month">${esc(m)}</div>`;last=m}
+    const isT=+d===+today,on=saved.has(e.u);
+    const time=e.s?esc(e.s)+(e.e?"–"+esc(e.e):""):"Tid ikke oppgitt";
+    const span=e.d2?` · til ${pd(e.d2).getDate()}. ${MO[pd(e.d2).getMonth()]}`:"";
+    const venue=e.v?esc(e.v):"Sted ikke oppgitt";
+    h+=`<article class="ev"><div><div class="d${isT?' today':''}">${d.getDate()}</div><div class="dm">${isT?'i dag':WD[d.getDay()]+'. '+MO[d.getMonth()].slice(0,3)}</div></div>
+      <div><span class="tag">${esc(e.f[0])}</span><span class="tag">${esc(e.k)}</span>
+      <h3>${esc(e.t)}</h3>
+      <div class="meta"><b>${esc(e.o)}</b> · ${venue}<br>${time}${span} · ${price(e)}${e.mb?' · Kun for medlemmer':''}</div>
+      ${e.x?`<p class="desc">${esc(e.x)}</p>`:''}
+      <a href="${esc(e.u)}" target="_blank" rel="noopener">Se arrangementet hos arrangøren ↗</a></div>
+      <button class="save" data-u="${esc(e.u)}" aria-label="${on?'Fjern fra lagret':'Lagre arrangement'}" aria-pressed="${on}">${on?'★':'☆'}</button></article>`;
+  }
+  $("list").innerHTML=h;
+}
+function sources(){
+  const c={};up.forEach(e=>c[e.s_]=(c[e.s_]||0)+1);
+  const keys=Object.keys(S).sort((a,b)=>(c[b]||0)-(c[a]||0));
+  $("nSrc").textContent=keys.length;
+  $("srcList").innerHTML=keys.map(k=>{const[n,f,u,ch]=S[k];return `<div class="src"><div><strong>${esc(n)}</strong><div class="meta">${esc(f)} · ${esc(ch)} · hentet for hånd</div><a href="${esc(u)}" target="_blank" rel="noopener">Åpne kilde ↗</a></div><div class="n">${c[k]||0}<small>arr.</small></div></div>`}).join('');
+}
+function render(){
+  const v=view();
+  document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("active",a.dataset.v===v));
+  $("nSaved").textContent=up.filter(e=>saved.has(e.u)).length;
+  $("v-list").hidden=v==="kilder";$("v-src").hidden=v!=="kilder";
+  if(v==="kilder"){sources();return}
+  $("h1").innerHTML=v==="lagret"?"Din fagkalender.":"Hva skjer<br>i fagbyen?";
+  $("intro").textContent=v==="lagret"?"Arrangementene du har lagret, lagret i denne nettleseren.":"Oppdag faglige arrangementer, nye perspektiver og mennesker som er opptatt av det samme som deg.";
+  ["when","day","time","place","kind"].forEach(k=>$(k).value=st[k]);
+  list();
+  const{q,...keep}=st;store('fk-f',keep);
+}
+function reset(){Object.assign(st,{q:"",when:"alle",day:"",time:"",place:"",kind:"",subj:"",free:false});$("q").value="";render()}
+
+$("q").addEventListener("input",()=>{st.q=$("q").value.trim();list()});
+["when","day","time","place","kind"].forEach(k=>$(k).addEventListener("change",()=>{st[k]=$(k).value;if(k==="day"&&st.day)st.when="alle";if(k==="when")st.day="";render()}));
+$("pills").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;
+  if(b.id==="reset")return reset();
+  if(b.id==="free")st.free=!st.free;else st.subj=b.dataset.s;render()});
+$("list").addEventListener("click",ev=>{const b=ev.target.closest(".save");if(!b)return;const u=b.dataset.u;saved.has(u)?saved.delete(u):saved.add(u);store('fk-saved',[...saved]);render()});
+addEventListener("hashchange",()=>{render();scrollTo(0,0)});
+render();
+}
+</script>
+</body>
+</html>
