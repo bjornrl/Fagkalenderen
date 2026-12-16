@@ -7,11 +7,12 @@ import { Notice } from './components/Notice'
 import { PageIntro } from './components/PageIntro'
 import { SourcesView } from './components/SourcesView'
 import { SubjectPills } from './components/SubjectPills'
-import { ALL_EVENTS } from './data'
+import { kindsOf } from './data'
 import { MONTHS, parseDate, startOfToday } from './lib/dates'
 import { matches, sortKey } from './lib/filters'
 import { useFilters } from './hooks/useFilters'
 import { useHashView } from './hooks/useHashView'
+import { useCalendarData } from './hooks/useCalendarData'
 import { useSaved } from './hooks/useSaved'
 
 const span = (iso: string) => {
@@ -22,6 +23,7 @@ const span = (iso: string) => {
 export default function App() {
   const view = useHashView()
   const today = useMemo(startOfToday, [])
+  const { events, sources } = useCalendarData()
   const { saved, toggle } = useSaved()
   const { filters, update, reset } = useFilters()
   const [query, setQuery] = useState('')
@@ -30,9 +32,10 @@ export default function App() {
   const active = useMemo(() => ({ ...filters, q: query.trim() }), [filters, query])
 
   const upcoming = useMemo(
-    () => ALL_EVENTS.filter((e) => parseDate(e.endDate ?? e.date) >= today),
-    [today],
+    () => events.filter((e) => parseDate(e.endDate ?? e.date) >= today),
+    [events, today],
   )
+  const kinds = useMemo(() => kindsOf(events), [events])
   const savedUpcoming = upcoming.filter((e) => saved.has(e.url))
   const base = view === 'lagret' ? savedUpcoming : upcoming
   const rows = base.filter((e) => matches(e, active, today)).sort((a, b) => sortKey(a).localeCompare(sortKey(b)))
@@ -47,7 +50,7 @@ export default function App() {
       <Header view={view} savedCount={savedUpcoming.length} />
       <main className="page-x min-h-[75vh] py-6">
         {view === 'kilder' ? (
-          <SourcesView events={upcoming} />
+          <SourcesView events={upcoming} sources={sources} />
         ) : (
           <section>
             {view === 'lagret' ? (
@@ -61,7 +64,7 @@ export default function App() {
                 intro="Oppdag faglige arrangementer, nye perspektiver og mennesker som er opptatt av det samme som deg."
               />
             )}
-            <FilterBar filters={filters} today={today} onChange={update} query={query} onQueryChange={setQuery} />
+            <FilterBar filters={filters} kinds={kinds} today={today} onChange={update} query={query} onQueryChange={setQuery} />
             <SubjectPills events={base} filters={active} today={today} onChange={update} onReset={handleReset} />
             <Notice>
               Alle arrangementene er ekte, hentet for hånd fra arrangørenes egne sider 16. desember 2026. Der

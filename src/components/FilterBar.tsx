@@ -1,18 +1,18 @@
-import { KINDS } from '../data'
 import { toIso } from '../lib/dates'
-import { AREAS, type Filters } from '../types'
+import { AREAS, type EventKind, type Filters } from '../types'
 
 const field = 'h-[46px] rounded-[5px] border border-line bg-field px-2.5 text-base'
 
 interface Props {
   filters: Filters
+  kinds: EventKind[]
   today: Date
   onChange: (patch: Partial<Filters>) => void
   query: string
   onQueryChange: (q: string) => void
 }
 
-export function FilterBar({ filters, today, onChange, query, onQueryChange }: Props) {
+export function FilterBar({ filters, kinds, today, onChange, query, onQueryChange }: Props) {
   return (
     <div className="my-5 flex flex-wrap gap-2">
       <input
@@ -73,7 +73,7 @@ export function FilterBar({ filters, today, onChange, query, onQueryChange }: Pr
         className={field}
       >
         <option value="">Alle formater</option>
-        {KINDS.map((k) => (
+        {kinds.map((k) => (
           <option key={k}>{k}</option>
         ))}
       </select>

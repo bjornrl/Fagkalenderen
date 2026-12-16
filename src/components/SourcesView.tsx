@@ -1,12 +1,12 @@
-import { SOURCES, type ResolvedEvent } from '../data'
+import type { ResolvedEvent, SourceMap } from '../data'
 import type { SourceKey } from '../types'
 import { Notice } from './Notice'
 import { PageIntro } from './PageIntro'
 
-export function SourcesView({ events }: { events: ResolvedEvent[] }) {
+export function SourcesView({ events, sources }: { events: ResolvedEvent[]; sources: SourceMap }) {
   const counts: Partial<Record<SourceKey, number>> = {}
   for (const e of events) counts[e.source] = (counts[e.source] ?? 0) + 1
-  const keys = (Object.keys(SOURCES) as SourceKey[]).sort((a, b) => (counts[b] ?? 0) - (counts[a] ?? 0))
+  const keys = (Object.keys(sources) as SourceKey[]).sort((a, b) => (counts[b] ?? 0) - (counts[a] ?? 0))
 
   return (
     <section>
@@ -16,7 +16,7 @@ export function SourcesView({ events }: { events: ResolvedEvent[] }) {
         alt er lagt inn for hånd.
       </Notice>
       {keys.map((k) => {
-        const s = SOURCES[k]
+        const s = sources[k]
         return (
           <div key={k} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-line py-[18px]">
             <div>
