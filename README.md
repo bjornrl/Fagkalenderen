@@ -40,3 +40,30 @@ Google Chat: ukas arrangementer, påmeldingsfrister de neste 14 dagene, arrangem
 - Webhook-adressen ligger som Edge Function-hemmeligheten `GOOGLE_CHAT_WEBHOOK` i Supabase.
 - Send for hånd: `select public.send_weekly_digest();` i SQL-editoren.
   Med `dry => true` lages meldingen uten å sendes (svaret ligger i `net._http_response`).
+
+## Nye arrangementer fra en søkeagent
+
+`docs/agent-instruksjoner.md` er instruksjonene til en agent (f.eks. ChatGPT) som leter etter
+arrangementer i Oslo og leverer dem som JSON. Lagre svaret som en fil og kjør:
+
+```sh
+npm run import -- funn.json
+```
+
+Skriptet sjekker datoer, tider, bydeler, fagområder, formater og kilder, hopper over passerte
+arrangementer og skriver en SQL-fil i `supabase/imports/`. Kjør den i Supabase SQL-editoren.
+Eksisterende kilder og arrangementer (samme lenke) endres ikke.
+
+## Forslag fra besøkende
+
+Siden `#foresla` lar hvem som helst sende inn en lenke (og en valgfri kommentar) til tabellen `suggestions`.
+Besøkende kan bare legge til rader, ikke lese eller endre dem, og det er en grense på 30 forslag i timen.
+
+Edge-funksjonen `supabase/functions/review-suggestions` kjører hver dag kl. 06:00 UTC. For hvert forslag
+henter den siden og ber Claude (Opus 5.5) vurdere om det er et faglig arrangement i Oslo, en arrangørs
+arrangementsoversikt, eller ikke relevant. Arrangementer legges inn når vurderingen er sikker og alle felt
+består de samme sjekkene som importskriptet; nye arrangører legges til som kilder. Usikre forslag får status
+`needs_review` og kan behandles for hånd. En oppsummering sendes til Google Chat.
+
+- Krever Edge Function-hemmeligheten `ANTHROPIC_API_KEY` i Supabase.
+- Kjør for hånd: `select public.review_suggestions();` i SQL-editoren.

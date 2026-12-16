@@ -7,6 +7,7 @@ import { Notice } from './components/Notice'
 import { PageIntro } from './components/PageIntro'
 import { SourcesView } from './components/SourcesView'
 import { SubjectPills } from './components/SubjectPills'
+import { SuggestView } from './components/SuggestView'
 import { kindsOf } from './data'
 import { MONTHS, parseDate, startOfToday } from './lib/dates'
 import { matches, sortKey } from './lib/filters'
@@ -51,6 +52,8 @@ export default function App() {
       <main className="page-x min-h-[75vh] py-6">
         {view === 'kilder' ? (
           <SourcesView events={upcoming} sources={sources} />
+        ) : view === 'foresla' ? (
+          <SuggestView />
         ) : (
           <section>
             {view === 'lagret' ? (

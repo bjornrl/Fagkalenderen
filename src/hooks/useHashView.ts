@@ -3,7 +3,7 @@ import type { View } from '../types'
 
 function readView(): View {
   const h = location.hash.slice(1)
-  return h === 'lagret' || h === 'kilder' ? h : 'utforsk'
+  return h === 'lagret' || h === 'kilder' || h === 'foresla' ? h : 'utforsk'
 }
 
 function subscribe(cb: () => void) {

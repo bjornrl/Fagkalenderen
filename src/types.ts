@@ -1,6 +1,5 @@
-export type SourceKey =
-  | 'civita' | 'nupi' | 'fafo' | 'poly' | 'abelia' | 'nho'
-  | 'data' | 'oms' | 'lit' | 'park' | 'uio' | 'java'
+/** Short lowercase id for a source, e.g. 'civita'. New sources come from the database. */
+export type SourceKey = string
 
 export interface Source {
   name: string
@@ -19,6 +18,8 @@ export const SUBJECTS = [
   'Forskning og vitenskap',
   'Klima og energi',
   'Innovasjon og startup',
+  'Design og brukeropplevelse',
+  'Digitalisering og offentlig sektor',
 ] as const
 export type Subject = (typeof SUBJECTS)[number]
 
@@ -28,15 +29,22 @@ export const AREAS = [
   'Gamle Oslo',
   'Majorstuen',
   'Blindern og Gaustad',
+  'Grünerløkka',
+  'Frogner',
+  'Nydalen og Storo',
+  'Skøyen',
+  'Annet sted i Oslo',
   'Flere steder',
   'Digitalt',
   'Ikke oppgitt',
 ] as const
 export type Area = (typeof AREAS)[number]
 
-export type EventKind =
-  | 'Frokostmøte' | 'Fagdag' | 'Konferanse' | 'Foredrag' | 'Meetup'
-  | 'Kurs' | 'Debatt' | 'Kåring' | 'Festival'
+export const KINDS = [
+  'Frokostmøte', 'Foredrag', 'Seminar', 'Debatt', 'Meetup', 'Workshop',
+  'Kurs', 'Fagdag', 'Konferanse', 'Festival', 'Kåring',
+] as const
+export type EventKind = (typeof KINDS)[number]
 
 export interface CalendarEvent {
   title: string
@@ -78,4 +86,4 @@ export interface Filters {
   free: boolean
 }
 
-export type View = 'utforsk' | 'lagret' | 'kilder'
+export type View = 'utforsk' | 'lagret' | 'kilder' | 'foresla'

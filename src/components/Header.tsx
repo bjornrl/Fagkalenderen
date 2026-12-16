@@ -4,6 +4,7 @@ const LINKS: { view: View; label: string }[] = [
   { view: 'utforsk', label: 'Utforsk' },
   { view: 'lagret', label: 'Lagret' },
   { view: 'kilder', label: 'Kilder' },
+  { view: 'foresla', label: 'Foreslå' },
 ]
 
 interface Props {
