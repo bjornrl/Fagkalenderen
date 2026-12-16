@@ -63,7 +63,8 @@ Edge-funksjonen `supabase/functions/review-suggestions` kjører hver dag kl. 06:
 henter den siden og ber Claude (Opus 5.5) vurdere om det er et faglig arrangement i Oslo, en arrangørs
 arrangementsoversikt, eller ikke relevant. Arrangementer legges inn når vurderingen er sikker og alle felt
 består de samme sjekkene som importskriptet; nye arrangører legges til som kilder. Usikre forslag får status
-`needs_review` og kan behandles for hånd. En oppsummering sendes til Google Chat.
+`needs_review` og kan behandles for hånd. En oppsummering sendes bare til et privat Google Chat-rom
+(hemmeligheten `GOOGLE_CHAT_ADMIN_WEBHOOK`), aldri til fellesrommet. Uten den sendes ingen oppsummering.
 
 - Krever Edge Function-hemmeligheten `ANTHROPIC_API_KEY` i Supabase.
 - Kjør for hånd: `select public.review_suggestions();` i SQL-editoren.

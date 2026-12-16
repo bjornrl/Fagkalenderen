@@ -3,11 +3,11 @@
 // For each pending link: fetch the page, ask Claude whether it is a relevant
 // professional event in Oslo (or an organiser's event list), check the answer
 // against the calendar's rules, then add the event or source, or leave it for
-// a person to review. Posts a short summary to Google Chat.
+// a person to review. Posts a short summary to the admin's private Google Chat space.
 //
 // Called by pg_cron (see the suggestions migration) with the header
 // `x-digest-secret`, checked against the secret in Vault.
-// Secrets: ANTHROPIC_API_KEY, GOOGLE_CHAT_WEBHOOK (optional, for the summary).
+// Secrets: ANTHROPIC_API_KEY, GOOGLE_CHAT_ADMIN_WEBHOOK (optional; no summary without it).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2"
 import Anthropic from "npm:@anthropic-ai/sdk"
@@ -386,8 +386,9 @@ const LABEL: Record<string, string> = {
   error: "⚠️ Feilet",
 }
 
+/** Sends the summary to the admin's private space only; never to the shared room. */
 async function postSummary(outcomes: Outcome[]) {
-  const webhook = Deno.env.get("GOOGLE_CHAT_WEBHOOK")?.trim()
+  const webhook = Deno.env.get("GOOGLE_CHAT_ADMIN_WEBHOOK")?.trim()
   if (!webhook || !outcomes.length) return
   const clean = (t: string) => t.replace(/[<>|]/g, " ").trim()
   const lines = outcomes.map((o) =>
