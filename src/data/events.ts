@@ -373,6 +373,7 @@ export const EVENTS: CalendarEvent[] = [
     subjects: ["Teknologi og IT","Næringsliv og ledelse"],
     kind: "Kåring",
     description: "Abelia og ODA-nettverket kårer årets liste for tiende gang. Påmeldingsfrist 7. mars.",
+    registrationDeadline: "2027-03-07",
     url: "https://www.abelia.no/arrangementer/2027/kvartal-1/N50FTK2027livestream08032027/",
   },
   {
@@ -399,6 +400,7 @@ export const EVENTS: CalendarEvent[] = [
     kind: "Konferanse",
     membersOnly: true,
     description: "Om årets lønnsoppgjør, økonomiske utsikter og forhandlingstemaer. Påmeldingsfrist 1. april.",
+    registrationDeadline: "2027-04-01",
     url: "https://www.abelia.no/arrangementer/2027/kvartal-1/lonnskonferansen-2027/",
   },
   {

@@ -30,3 +30,13 @@ i produksjon som miljøvariabler i Netlify). Uten dem, eller hvis Supabase ikke 
 - Skjema: `supabase/migrations/`
 - Startdata: `supabase/seed.sql` (lages med `npm run seed` fra `src/data/`)
 - Tabellene kan leses av alle; endringer gjøres i Supabase-dashbordet.
+
+## Ukesoversikt i Google Chat
+
+Edge-funksjonen `supabase/functions/weekly-digest` sender hver mandag kl. 07:00 UTC en oversikt til
+Google Chat: ukas arrangementer, påmeldingsfrister de neste 14 dagene, arrangementer merket
+`limited_seats` (kan bli utsolgt) og store arrangementer (`major`) de neste seks månedene.
+
+- Webhook-adressen ligger som Edge Function-hemmeligheten `GOOGLE_CHAT_WEBHOOK` i Supabase.
+- Send for hånd: `select public.send_weekly_digest();` i SQL-editoren.
+  Med `dry => true` lages meldingen uten å sendes (svaret ligger i `net._http_response`).

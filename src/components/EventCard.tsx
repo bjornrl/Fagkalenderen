@@ -41,6 +41,15 @@ export function EventCard({ event: e, shownDate: d, isToday, saved, onToggleSave
           {time}
           {until} · {priceLabel(e)}
           {e.membersOnly && ' · Kun for medlemmer'}
+          {e.registrationDeadline && (
+            <>
+              <br />
+              <b className="text-ink">
+                Påmeldingsfrist {parseDate(e.registrationDeadline).getDate()}.{' '}
+                {MONTHS[parseDate(e.registrationDeadline).getMonth()]}
+              </b>
+            </>
+          )}
         </div>
         {e.description && <p className="mt-2 mb-1.5 max-w-[64ch] text-[15px]">{e.description}</p>}
         <a href={e.url} target="_blank" rel="noopener" className="text-sm text-green underline">

@@ -16,11 +16,11 @@ sql += Object.entries(SOURCES)
   .join(',\n')
 sql += '\non conflict (key) do update set name = excluded.name, field = excluded.field, url = excluded.url, channel = excluded.channel;\n\n'
 
-sql += 'insert into public.events (title, source_key, organizer, date, end_date, start_time, end_time, venue, area, subjects, kind, price, members_only, description, url) values\n'
+sql += 'insert into public.events (title, source_key, organizer, date, end_date, start_time, end_time, venue, area, subjects, kind, price, members_only, registration_deadline, description, url) values\n'
 sql += EVENTS.map((e) => '  (' + [
   lit(e.title), lit(e.source), lit(e.organizer), lit(e.date), lit(e.endDate),
   lit(e.start), lit(e.end), lit(e.venue), lit(e.area), arr(e.subjects), lit(e.kind),
-  lit(e.price), lit(e.membersOnly ?? false), lit(e.description), lit(e.url),
+  lit(e.price), lit(e.membersOnly ?? false), lit(e.registrationDeadline), lit(e.description), lit(e.url),
 ].join(', ') + ')').join(',\n')
 sql += '\non conflict (url) do nothing;\n'
 

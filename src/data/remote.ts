@@ -17,6 +17,7 @@ interface EventRow {
   kind: string
   price: number | null
   members_only: boolean
+  registration_deadline: string | null
   description: string | null
   url: string
 }
@@ -39,6 +40,7 @@ function toEvent(r: EventRow): CalendarEvent {
     kind: r.kind as EventKind,
     price: r.price ?? undefined,
     membersOnly: r.members_only,
+    registrationDeadline: r.registration_deadline ?? undefined,
     description: r.description ?? undefined,
     url: r.url,
   }
@@ -51,7 +53,7 @@ export async function fetchCalendar(): Promise<{ sources: SourceMap; events: Res
     supabase.from('sources').select('key, name, field, url, channel'),
     supabase
       .from('events')
-      .select('title, source_key, organizer, date, end_date, start_time, end_time, venue, area, subjects, kind, price, members_only, description, url')
+      .select('title, source_key, organizer, date, end_date, start_time, end_time, venue, area, subjects, kind, price, members_only, registration_deadline, description, url')
       .order('date'),
   ])
   if (s.error) throw s.error

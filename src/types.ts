@@ -58,6 +58,8 @@ export interface CalendarEvent {
   /** 0 = free, number = NOK, omitted = not stated. */
   price?: number
   membersOnly?: boolean
+  /** ISO date: last day to sign up. */
+  registrationDeadline?: string
   description?: string
   url: string
 }
