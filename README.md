@@ -40,6 +40,9 @@ Google Chat: ukas arrangementer, påmeldingsfrister de neste 14 dagene, arrangem
 - Webhook-adressen ligger som Edge Function-hemmeligheten `GOOGLE_CHAT_WEBHOOK` i Supabase.
 - Send for hånd: `select public.send_weekly_digest();` i SQL-editoren.
   Med `dry => true` lages meldingen uten å sendes (svaret ligger i `net._http_response`).
+- Arrangementer under «Kan bli utsolgt» og «Store arrangementer» varsles bare én gang. Hvilke som er varslet,
+  ligger i tabellen `digest_previews`. Etterpå kommer de bare igjen under «Denne uka» (og «Påmeldingsfrist snart»).
+  Slett raden for et arrangement for å varsle det på nytt, f.eks. etter at datoen er flyttet.
 
 ## Nye arrangementer fra en søkeagent
 

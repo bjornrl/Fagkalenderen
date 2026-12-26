@@ -4,6 +4,10 @@
 // Requires the header `x-digest-secret`, checked against a secret in Vault.
 // `?dry=1` returns the message as text without posting it.
 //
+// Events listed ahead of time ("Kan bli utsolgt", "Store arrangementer") are recorded in
+// `digest_previews` once the message is sent, and not listed ahead of time again. They still
+// appear under "Denne uka" (and "Påmeldingsfrist snart") when that time comes.
+//
 // Secrets: GOOGLE_CHAT_WEBHOOK (the shared space), GOOGLE_CHAT_ADMIN_WEBHOOK (failure alerts).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient } from "npm:@supabase/supabase-js@2"
@@ -20,6 +24,7 @@ const MAJOR_DAYS = 180
 const MAJOR_LIMIT = 8
 
 interface Ev {
+  id: number
   title: string
   organizer: string | null
   date: string
@@ -68,7 +73,14 @@ function line(e: Ev, prefix = when(e)) {
   return `• ${prefix} – ${link(e)}\n   ${clean(who(e))}${e.area && e.area !== "Ikke oppgitt" ? ` · ${e.area}` : ""}${x ? ` · ${x}` : ""}`
 }
 
-function buildMessage(events: Ev[], today: string): string {
+interface Digest {
+  text: string
+  /** Events listed ahead of time in this message, to record once it is sent. */
+  previews: { event_id: number; section: "sellout" | "major" }[]
+}
+
+/** `previewed`: ids of events already listed ahead of time in an earlier digest. */
+function buildMessage(events: Ev[], today: string, previewed: Set<number>): Digest {
   const dow = (toDate(today).getUTCDay() + 6) % 7
   const sunday = addDays(today, 6 - dow)
   const start = (e: Ev) => e.date
@@ -83,12 +95,12 @@ function buildMessage(events: Ev[], today: string): string {
   const shown = new Set(deadlines.map((e) => e.url))
 
   const sellout = events
-    .filter((e) => e.limited_seats && start(e) > sunday && start(e) <= addDays(today, SELLOUT_DAYS) && !shown.has(e.url))
+    .filter((e) => e.limited_seats && start(e) > sunday && start(e) <= addDays(today, SELLOUT_DAYS) && !shown.has(e.url) && !previewed.has(e.id))
     .sort(byDate)
   sellout.forEach((e) => shown.add(e.url))
 
   const major = events
-    .filter((e) => e.major && start(e) > sunday && start(e) <= addDays(today, MAJOR_DAYS) && !shown.has(e.url))
+    .filter((e) => e.major && start(e) > sunday && start(e) <= addDays(today, MAJOR_DAYS) && !shown.has(e.url) && !previewed.has(e.id))
     .sort(byDate)
     .slice(0, MAJOR_LIMIT)
 
@@ -107,7 +119,13 @@ function buildMessage(events: Ev[], today: string): string {
     parts.push(`*📅 Store arrangementer å planlegge for*\n${major.map((e) => line(e)).join("\n")}`)
 
   parts.push(`<${SITE}|Se hele kalenderen>`)
-  return parts.join("\n\n")
+  return {
+    text: parts.join("\n\n"),
+    previews: [
+      ...sellout.map((e) => ({ event_id: e.id, section: "sellout" as const })),
+      ...major.map((e) => ({ event_id: e.id, section: "major" as const })),
+    ],
+  }
 }
 
 /** Shape of the webhook URL for error messages, without the key or token values. */
@@ -174,13 +192,17 @@ Deno.serve(async (req) => {
   const today = osloToday()
   const { data, error } = await db
     .from("events")
-    .select("title, organizer, date, end_date, start_time, venue, area, kind, price, members_only, url, registration_deadline, limited_seats, major, sources(name)")
+    .select("id, title, organizer, date, end_date, start_time, venue, area, kind, price, members_only, url, registration_deadline, limited_seats, major, sources(name)")
     .or(`date.gte.${today},end_date.gte.${today}`)
     .neq("status", "cancelled")
   if (error) return await fail(`Kunne ikke hente arrangementer: ${error.message}`)
 
-  const text = buildMessage(data as unknown as Ev[], today)
-  if (new URL(req.url).searchParams.get("dry") === "1") return json({ text })
+  const { data: prev, error: prevErr } = await db.from("digest_previews").select("event_id")
+  if (prevErr) return await fail(`Kunne ikke hente tidligere varslede arrangementer: ${prevErr.message}`)
+  const previewed = new Set((prev ?? []).map((r) => r.event_id as number))
+
+  const { text, previews } = buildMessage(data as unknown as Ev[], today, previewed)
+  if (new URL(req.url).searchParams.get("dry") === "1") return json({ text, previews })
 
   const webhook = Deno.env.get("GOOGLE_CHAT_WEBHOOK")
   if (!webhook) return await fail("GOOGLE_CHAT_WEBHOOK er ikke satt")
@@ -208,5 +230,13 @@ Deno.serve(async (req) => {
       body: res.status >= 400 ? (await res.text()).slice(0, 300) : undefined,
     }, 502)
   }
-  return json({ sent: true })
+  // Record what was listed ahead of time so it isn't repeated next week.
+  if (previews.length) {
+    const { error: recErr } = await db.from("digest_previews").upsert(previews, { onConflict: "event_id", ignoreDuplicates: true })
+    if (recErr) {
+      const alerted = await alertAdmin(`Ukesoversikten ble sendt, men kunne ikke lagre hvilke arrangementer som ble varslet: ${recErr.message}. De kan komme igjen neste uke.`)
+      return json({ sent: true, alerted, error: `Kunne ikke lagre varslede arrangementer: ${recErr.message}` }, 500)
+    }
+  }
+  return json({ sent: true, previewed: previews.length })
 })
